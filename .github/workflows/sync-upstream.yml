@@ -1,0 +1,26 @@
+name: Sync upstream
+on:
+  schedule:
+    - cron: "17 19 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          B="${{ github.event.repository.default_branch }}"
+          P="$(gh api repos/$GITHUB_REPOSITORY --jq .parent.full_name)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream "https://github.com/$P.git"
+          git fetch upstream "$B"
+          git merge "upstream/$B" --no-edit
+          git push origin "HEAD:$B"
